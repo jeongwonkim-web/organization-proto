@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="239" height="210" viewBox="0 0 239 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Orbit sidebar accent" clip-path="url(#clip0_0_360)">
+<path id="Vector" opacity="0.45" d="M14.9375 210C31.2776 166.218 61.7009 129.164 101.386 104.709C141.071 80.2552 187.748 69.7998 234.021 75V210H14.9375Z" fill="#6273D9"/>
+<path id="Vector_2" opacity="0.9" d="M102.571 210C106.742 196.64 113.531 184.252 122.54 173.566C131.548 162.88 142.595 154.111 155.028 147.775C167.462 141.439 181.032 137.664 194.939 136.672C208.847 135.68 222.812 137.492 236.012 142V210H102.571Z" fill="#2638BA"/>
+</g>
+<defs>
+<clipPath id="clip0_0_360">
+<rect width="239" height="210" fill="white"/>
+</clipPath>
+</defs>
+</svg>
