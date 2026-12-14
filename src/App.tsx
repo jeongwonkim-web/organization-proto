@@ -190,7 +190,7 @@ const stores: Store[] = [
     region: "South Region",
     left: 51.5,
     top: 68.8,
-    pin: "d3cca3bb7bd94.svg",
+    pin: "d3cca3bb7bd9bd94.svg",
     address: "경기 수원시",
   },
   {

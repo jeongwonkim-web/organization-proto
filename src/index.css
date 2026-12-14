@@ -2,28 +2,28 @@
 
 @font-face {
   font-family: "Inter:Bold";
-  src: url("https://static.figma.com/font/Inter_1") format("woff2");
+  src: url("/fonts/Inter.ttf") format("truetype");
   font-style: normal;
   font-weight: 700;
 }
 
 @font-face {
   font-family: "Inter:Regular";
-  src: url("https://static.figma.com/font/Inter_1") format("woff2");
+  src: url("/fonts/Inter.ttf") format("truetype");
   font-style: normal;
   font-weight: 400;
 }
 
 @font-face {
   font-family: "Noto Sans KR:Bold";
-  src: url("https://static.figma.com/font/NotoSansKR-VF_2") format("woff2");
+  src: url("/fonts/NotoSansKR.ttf") format("truetype");
   font-style: normal;
   font-weight: 700;
 }
 
 @font-face {
   font-family: "Noto Sans KR:Regular";
-  src: url("https://static.figma.com/font/NotoSansKR-VF_2") format("woff2");
+  src: url("/fonts/NotoSansKR.ttf") format("truetype");
   font-style: normal;
   font-weight: 400;
 }

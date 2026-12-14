@@ -1,11 +1,11 @@
 {
-  "name": "figma-make-app",
+  "name": "decathlon-korea-store-directory",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "format": "oxfmt"
   },
@@ -23,5 +23,6 @@
     "oxfmt": "^0.76.0",
     "typescript": "^5.7.0",
     "vite": "^8.1.7"
-  }
+  },
+  "packageManager": "pnpm@11.25.0"
 }

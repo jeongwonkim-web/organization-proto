@@ -1,45 +1,25 @@
-# figma-make-app
+# Decathlon Korea Store Network & Team Directory
 
-React + Vite + Tailwind CSS project running inside Figma Make.
+React 19, TypeScript, Vite 8, Tailwind CSS 4 기반의 독립 실행형 내부 프로토타입이다.
 
-This file is supplied as project instructions at the start of each task. Do not reread it before opening source.
+## 로컬 개발
 
-## Development Server
+Node.js 22.13 이상과 pnpm 11.25.0을 사용한다. 프로젝트 루트에서 실행한다.
 
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
+- `pnpm install --frozen-lockfile`로 잠금 파일의 버전을 설치한다.
+- `pnpm dev`로 개발 서버를 시작한다. 기본 주소는 http://127.0.0.1:8443 이며 PORT 환경 변수로 포트를 바꿀 수 있다.
+- `pnpm build`로 TypeScript 검사 후 dist 디렉터리에 프로덕션 파일을 생성한다.
+- `pnpm preview`로 빌드 결과를 로컬에서 확인한다. 기본 포트는 4173이다.
+- `pnpm format`은 oxfmt를 실행한다. 수정 범위 밖의 일괄 포맷은 피한다.
 
-- Preview URL: The user can access the running app through the preview panel
-- Hot reload: Changes to source files are reflected immediately
+## 파일과 디자인 기준
 
-## Project Structure
+- src/main.tsx가 전역 CSS를 가져오고 App을 마운트한다.
+- src/App.tsx에 지도, 매장 상세, 조직도, 팀 목록과 프로토타입 데이터가 있다.
+- src/index.css에서 Tailwind를 먼저 가져온다. 글꼴 선언은 그 뒤에 두고 전역 요소 기본값은 base 레이어에 둔다.
+- public/assets와 public/favicon.png가 원본 시각 자산이다. public/fonts에 기존 Inter와 Noto Sans KR 글꼴 및 라이선스가 있다. 정적 파일 경로는 사이트 루트를 기준으로 한다.
+- 기존 화면을 디자인 기준으로 삼는다. 브랜드 색상 #3643BA, Orbit, 사이드바, 지도 경계와 핀 위치, 조직도, 한영 서체 및 간격을 유지한다.
+- 매장·직원·집계값은 출처 검증 전까지 샘플로 취급한다. 빈 필드를 추정해서 채우지 않는다.
+- 인증, 데이터베이스, 외부 API, 프레임워크 추가에는 승인이 필요하다. 공개 배포하지 않는다.
 
-This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
-
-- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work (starts as a minimal stub that can be replaced directly for self-contained prototypes)
-- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
-
-## Dependencies
-
-- Runtime: React 19 and React DOM 19
-- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
-- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
-- Formatting: oxfmt
-
-## Styling
-
-This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
-
-`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
-
-Tailwind emits utility classes in `@layer utilities`, and CSS outside any cascade layer overrides every layer regardless of specificity. Put global element styles, such as resets and defaults for `body`, headings, `button`, or `input`, inside `@layer base { ... }` so utility classes on those elements still apply. Tailwind's Preflight already applies `box-sizing: border-box`, removes default margins, and sets `font: inherit` on form controls, so do not repeat those rules.
-
-## Code quality
-
-- Use double quotes for strings containing apostrophes (`"We're here to help"`), or escape them in single-quoted strings. An unescaped apostrophe in a single-quoted string breaks the build.
-- Ensure JSX tags are closed and braces are balanced.
-- Export components as default exports.
+원본 체크포인트와 검증 범위, 후속 과제는 PHASE1-AUDIT.md에 기록했다.
