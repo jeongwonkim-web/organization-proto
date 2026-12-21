@@ -1,0 +1,146 @@
+.demo-sign-on {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  background: white;
+  color: #101010;
+  font:
+    14px/20.8px Arial,
+    sans-serif;
+}
+
+.demo-collage {
+  background: #3643ba url("/assets/teammate-collage.png") center / contain no-repeat;
+}
+
+.demo-content {
+  display: grid;
+  grid-template-rows: 139px;
+  width: min(80%, 439px);
+  margin: 200px auto 24px;
+}
+
+.demo-logo {
+  justify-self: center;
+  width: 247px;
+  height: 37.54px;
+  align-self: start;
+  background: #3643ba;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.demo-content h1 {
+  margin-bottom: 26px;
+  font:
+    bold 22px/20.8px Arial,
+    sans-serif;
+}
+
+.demo-content dt {
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.demo-content dd {
+  display: flex;
+  align-items: center;
+  margin-top: 7px;
+  height: 2.5em;
+  padding-inline: 11px;
+  font:
+    500 16px/24px Arial,
+    sans-serif;
+  border: 1px solid #949494;
+  background: #e8f0fe;
+}
+
+.demo-content dd + dt {
+  margin-top: 20px;
+}
+
+.demo-content dd:last-child {
+  border: 2px solid #3643ba;
+  background: white;
+}
+
+.demo-enter {
+  width: 100%;
+  margin-top: 24px;
+  height: 50px;
+  border-radius: 3px;
+  background: #3643ba;
+  color: white;
+  font-weight: 500;
+  line-height: 36px;
+}
+
+.demo-enter:hover {
+  background: #28349d;
+}
+
+.demo-enter:focus-visible {
+  outline: 2px solid #3643ba;
+  outline-offset: 3px;
+}
+
+.demo-footer {
+  margin-top: 30px;
+  text-align: center;
+  color: #616161;
+}
+
+.demo-footer span {
+  margin-inline: 3px;
+}
+
+.demo-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.demo-language::after {
+  content: "";
+  border: 4px solid transparent;
+  border-bottom: 0;
+  border-top-color: currentColor;
+}
+
+@media (max-width: 1024px) {
+  .demo-sign-on {
+    grid-template-columns: 42% 58%;
+  }
+}
+
+@media (max-width: 768px) {
+  .demo-sign-on {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 15px;
+    line-height: 1.48;
+  }
+  .demo-collage {
+    display: none;
+  }
+  .demo-content {
+    width: min(calc(100% - 32px), 439px);
+    margin-top: clamp(24px, 100dvh - 140px - 27em, 200px);
+  }
+  .demo-logo {
+    width: min(100%, 17.5em);
+    height: auto;
+    aspect-ratio: 185 / 28;
+  }
+  .demo-content h1 {
+    font-size: 1.57em;
+    line-height: 1;
+  }
+  .demo-content dd {
+    font-size: 1.14em;
+    line-height: 1.5;
+  }
+  .demo-enter {
+    height: 3.57em;
+  }
+}
