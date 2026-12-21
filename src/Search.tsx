@@ -42,7 +42,7 @@ export default function Search() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         className="w-full"
-        placeholder={t("Search", "검색")}
+        placeholder={title}
         aria-label={title}
       />
       {query.trim() && (

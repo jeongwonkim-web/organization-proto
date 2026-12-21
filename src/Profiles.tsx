@@ -12,23 +12,33 @@ import {
   sports,
   storeOf,
 } from "./data";
-import { useDirectory, Facts, Avatar } from "./ui";
+import { useDirectory, Facts, Avatar, displayName, Badge, Button } from "./ui";
 import { Icon, type IconName } from "./Icon";
 import { StoreMap } from "./StoreMap";
 import { Organization } from "./Organization";
 
 export function StoreImage({ store }: { store: Store }) {
-  return store.image ? (
-    <img className="store-photo" src={store.image} alt={store.name} />
+  const { t } = useDirectory();
+  const [failed, setFailed] = useState<string>();
+  return store.image && failed !== store.image ? (
+    <img
+      className="store-photo"
+      src={store.image}
+      alt={store.name}
+      onError={() => setFailed(store.image)}
+    />
   ) : (
     <div className="store-photo no-image">
       <img src={assets.orbit} alt="" />
       <img src={assets.logo} alt="Decathlon" />
+      <span className="photo-empty-label">
+        {t("Store photo unavailable", "등록된 매장 사진이 없습니다")}
+      </span>
     </div>
   );
 }
 
-export function StoreTitle({ store, hero = false }: { store: Store; hero?: boolean }) {
+export function StoreTitle({ store }: { store: Store }) {
   const { label, t } = useDirectory();
   const status = [store.code, store.popupEnded && t("Pop-up ended", "팝업 종료"), store.popupEnded]
     .filter(Boolean)
@@ -36,11 +46,16 @@ export function StoreTitle({ store, hero = false }: { store: Store; hero?: boole
   return (
     <div className="store-heading">
       <div>
-        {status && <small>{status}</small>}
         <h2>{store.english}</h2>
-        <p className="kr">{store.name}</p>
+        <p>
+          <span>{status}</span>
+          {status && " · "}
+          <span className="kr">{store.name}</span>
+        </p>
       </div>
-      {!hero && store.region && <span className="region-tag">{label(regions[store.region])}</span>}
+      <Badge className="region-tag">
+        {store.region ? label(regions[store.region]) : t("Region unconfirmed", "지역 미확인")}
+      </Badge>
     </div>
   );
 }
@@ -50,7 +65,7 @@ export function Sports({ store }: { store: Store }) {
   return (
     <div className="chips">
       {store.sports?.length ? (
-        store.sports.map((sport) => <span key={sport}>{label(sports[sport])}</span>)
+        store.sports.map((sport) => <Badge key={sport}>{label(sports[sport])}</Badge>)
       ) : (
         <small>{t("No sports listed", "등록된 스포츠가 없습니다")}</small>
       )}
@@ -66,29 +81,49 @@ export function Stat({ icon, title, value }: { icon: IconName; title: string; va
       </span>
       <div>
         <small>{title}</small>
-        <strong>{value || "—"}</strong>
+        <strong>{value ?? "—"}</strong>
       </div>
     </div>
   );
 }
 
-export function Contact({ member: p, highlighted }: { member: Employee; highlighted?: boolean }) {
-  const { open, t, describe } = useDirectory();
+export function Contact({
+  member: p,
+  highlighted,
+  compact = false,
+}: {
+  member: Employee;
+  highlighted?: boolean;
+  compact?: boolean;
+}) {
+  const { open, t, describe, ko } = useDirectory();
   const { role, sport } = describe(p);
   return (
     <div className="contact" data-highlighted={highlighted || undefined}>
       <button onClick={() => open(p)}>
         <Avatar member={p} />
         <span>
-          <small>
-            {role}
-            {p.sports.length > 0 && " · " + sport}
-          </small>
+          {!compact && (
+            <small>
+              {role}
+              {p.sports.length > 0 && " · " + sport}
+            </small>
+          )}
           <strong>
-            {p.name} {p.english && <span>{p.english}</span>}
+            {displayName(p, ko)} {p.english && <span>{ko ? p.english : p.name}</span>}
           </strong>
         </span>
       </button>
+      {p.workPhone?.approved && p.workPhone.number && (
+        <a
+          className="email"
+          href={"tel:" + p.workPhone.number}
+          aria-label={t("Call ", "전화 ") + p.name}
+        >
+          <Icon name="phone" size={17} />
+          <span>{p.workPhone.number}</span>
+        </a>
+      )}
       {p.email ? (
         <a
           className="email"
@@ -130,7 +165,6 @@ function StoreGallery({ store }: { store: Store }) {
   const photos = [...(store.gallery || [])];
   if (store.image && !photos.some((photo) => photo.src === store.image))
     photos.push({ src: store.image, alt: store.name });
-  const address = store.location || store.address;
   function step(by: number) {
     setIndex((current) => (current + by + photos.length) % photos.length);
   }
@@ -141,21 +175,6 @@ function StoreGallery({ store }: { store: Store }) {
         data-single={photos.length === 1 || undefined}
         data-six={photos.length === 6 || undefined}
       >
-        <div className="store-identity">
-          <StoreTitle store={store} hero />
-          {address && (
-            <a
-              className="store-hero-address"
-              href={directionsUrl(store)}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={t(`Directions to ${address}`, `${address} 길찾기`)}
-            >
-              <Icon name="pin" size={17} />
-              <span>{address}</span>
-            </a>
-          )}
-        </div>
         {photos.length ? (
           photos.map((photo, i) => (
             <button
@@ -177,7 +196,9 @@ function StoreGallery({ store }: { store: Store }) {
             </button>
           ))
         ) : (
-          <img className="gallery-logo" src={assets.logo} alt="Decathlon" />
+          <div className="gallery-placeholder">
+            <StoreImage store={store} />
+          </div>
         )}
       </div>
       {photos.length > 0 && (
@@ -231,37 +252,85 @@ function StoreGallery({ store }: { store: Store }) {
 }
 
 export function StoreProfile({ store: s }: { store: Store }) {
-  const { t } = useDirectory();
+  const { t, label } = useDirectory();
   const team = atStore(s);
+  const manager = leader(s);
+  const contactHref = manager?.email
+    ? "mailto:" + manager.email
+    : manager?.workPhone?.approved && manager.workPhone.number
+      ? "tel:" + manager.workPhone.number
+      : undefined;
   const [all, setAll] = useState(false);
   const [highlighted, setHighlighted] = useState<Employee>();
   const contacts = team.filter(
     (p) => p.keyContact || p.position === "manager" || p.position === "store",
   );
   return (
-    <div className="profile-layout">
-      <StoreGallery store={s} />
-      <div className="store-team">
-        <Organization title={t("Teammates", "팀원")} members={team} onHighlight={setHighlighted} />
-        {team.length > 0 && (
-          <section className="card contacts">
-            <div className="section-head">
-              <h3>
-                {all || !contacts.length
-                  ? t("Teammates", "팀원")
-                  : t("Key Contacts", "주요 연락처")}
-              </h3>
-              {contacts.length > 0 && contacts.length < team.length && (
-                <button className="link" onClick={() => setAll(!all)}>
-                  {all ? t("Key contacts", "주요 연락처") : t("View all", "전체 보기")}
-                </button>
-              )}
-            </div>
-            {(all || !contacts.length ? team : contacts).map((p) => (
-              <Contact key={p.id} member={p} highlighted={highlighted?.id === p.id} />
-            ))}
+    <div className="store-profile">
+      <div className="store-profile-title">
+        <StoreTitle store={s} />
+      </div>
+      <div className="card store-summary">
+        <Stat icon="size" title={t("Store size", "매장 면적")} value={s.area} />
+        <Stat icon="people" title={t("Team Members", "등록 직원")} value={team.length || "—"} />
+        <Stat
+          icon="pin"
+          title={t("Region", "지역")}
+          value={s.region ? label(regions[s.region]) : t("Unconfirmed", "미확인")}
+        />
+        <div className="store-summary-actions">
+          {contactHref && (
+            <a className="action" href={contactHref}>
+              <Icon name={manager?.email ? "mail" : "phone"} size={17} />
+              {t("Contact", "연락하기")}
+            </a>
+          )}
+          <Directions store={s} />
+        </div>
+      </div>
+      <div className="profile-layout">
+        <div className="store-overview">
+          <StoreGallery store={s} />
+          <section className="card store-facts">
+            <h3>{t("Store information", "매장 정보")}</h3>
+            <Facts
+              rows={[
+                [t("Address", "주소"), s.address],
+                [t("Location", "위치"), s.location],
+                [t("Opening date", "개점일"), s.opened],
+                [t("Hours", "영업 시간"), s.hours],
+              ]}
+            />
+            <h4>{t("Sports in Store", "운영 스포츠")}</h4>
+            <Sports store={s} />
           </section>
-        )}
+        </div>
+        <div className="store-team">
+          <Organization
+            title={t("Organization", "조직도")}
+            members={team}
+            onHighlight={setHighlighted}
+          />
+          {team.length > 0 && (
+            <section className="card contacts">
+              <div className="section-head">
+                <h3>
+                  {all || !contacts.length
+                    ? t("Teammates", "팀원")
+                    : t("Key Contacts", "주요 연락처")}
+                </h3>
+                {contacts.length > 0 && contacts.length < team.length && (
+                  <button className="link" onClick={() => setAll(!all)}>
+                    {all ? t("Key contacts", "주요 연락처") : t("View all", "전체 보기")}
+                  </button>
+                )}
+              </div>
+              {(all || !contacts.length ? team : contacts).map((p) => (
+                <Contact key={p.id} member={p} highlighted={highlighted?.id === p.id} />
+              ))}
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -276,7 +345,7 @@ function StaffBranch({
   group: Employee[];
   current: Employee;
 }) {
-  const { open, t, describe } = useDirectory();
+  const { open, t, describe, ko } = useDirectory();
   const [expanded, setExpanded] = useState(true);
   const children = group.filter((child) => reports[child.id] === p.id);
   const { role, sport } = describe(p);
@@ -298,7 +367,7 @@ function StaffBranch({
           onClick={() => open(p)}
         >
           <Icon name="person" size={18} />
-          <strong>{p.name}</strong>
+          <strong>{displayName(p, ko)}</strong>
           <span>{p.sports.length ? sport : role}</span>
         </button>
       </div>
@@ -313,10 +382,12 @@ function StaffBranch({
   );
 }
 
-function StaffTree({ member: p }: { member: Employee }) {
+function StaffTree({ member: p, exclude }: { member: Employee; exclude?: Employee }) {
   const { t } = useDirectory();
   const store = storeOf(p);
-  const team = store ? atStore(store) : people.filter((member) => !member.store);
+  const team = (store ? atStore(store) : people.filter((member) => !member.store)).filter(
+    (member) => member.id !== exclude?.id,
+  );
   const roots = team.filter((member) => !team.some((other) => other.id === reports[member.id]));
   const [expanded, setExpanded] = useState(true);
   const leaders = roots.filter((m) => m.position === "sport");
@@ -350,16 +421,94 @@ export function TeamProfile({
   showMap: (s: Store) => void;
   directory: () => void;
 }) {
-  const { open, t, label, visit, describe } = useDirectory();
+  const { open, t, label, visit, describe, ko } = useDirectory();
   const s = storeOf(p);
   const { unit, role, sport, dept, region } = describe(p);
   const boss = person(reports[p.id]);
   const manager = s && leader(s);
   const supervisor = boss || (manager !== p ? manager : undefined);
-  const children = people.filter((member) => reports[member.id] === p.id);
+  const children = people.filter(
+    (member) => reports[member.id] === p.id && member.store !== p.store,
+  );
   return (
     <div className="team-layout">
+      <section className="card employee">
+        <div className="employee-head">
+          <Avatar member={p} />
+          <div>
+            <h2>
+              {displayName(p, ko)} {p.english && <span>{ko ? p.english : p.name}</span>}
+            </h2>
+            <div className="chips">
+              <Badge>{role}</Badge>
+              {p.sports.length > 0 && <Badge>{sport}</Badge>}
+            </div>
+            {!s && (
+              <small>
+                <Icon name="org" size={16} />
+                {unit}
+              </small>
+            )}
+          </div>
+          <div className="employee-actions">
+            {p.email && (
+              <a className="primary" href={"mailto:" + p.email}>
+                <Icon name="mail" size={18} />
+                {t("Contact", "연락하기")}
+              </a>
+            )}
+            {p.chatUrl && (
+              <a className="action" href={p.chatUrl} target="_blank" rel="noreferrer">
+                {t("Chat", "메신저")}
+              </a>
+            )}
+            {p.workPhone?.approved && p.workPhone.number && (
+              <a className="action" href={"tel:" + p.workPhone.number}>
+                {t("Call", "전화")}
+              </a>
+            )}
+            <Button onClick={() => (s ? visit(s) : directory())}>
+              <Icon name={s ? "store" : "people"} size={16} />
+              {s ? t("View Store", "매장 보기") : t("People Directory", "직원 명부")}
+            </Button>
+          </div>
+        </div>
+        <section className="employee-contact">
+          <h3>{t("Profile & Contact", "기본 정보 및 연락처")}</h3>
+          <Facts
+            rows={[
+              ...(dept !== sport ? [[t("Department", "부서"), dept] as [string, string]] : []),
+              [t("Region", "지역"), region],
+              ...(p.responsibilities
+                ? [
+                    [
+                      t("Responsibilities", "담당 업무"),
+                      p.responsibilities.map(label).join(" · "),
+                    ] as [string, string],
+                  ]
+                : []),
+              [
+                t("Work Email", "업무 이메일"),
+                p.email ? (
+                  <a className="email" href={"mailto:" + p.email}>
+                    {p.email}
+                  </a>
+                ) : undefined,
+              ],
+              [
+                t("Work Phone", "업무 전화"),
+                p.workPhone?.approved && p.workPhone.number ? (
+                  <a className="email" href={"tel:" + p.workPhone.number}>
+                    {p.workPhone.number}
+                  </a>
+                ) : undefined,
+              ],
+            ]}
+          />
+        </section>
+      </section>
       <section className="card team-sidebar">
+        <h3 className="heading">{t("Store & Team", "소속 매장 및 팀")}</h3>
         {s && (
           <>
             <button className="team-store" onClick={() => visit(s)}>
@@ -385,105 +534,41 @@ export function TeamProfile({
             </div>
           </>
         )}
-        <h3>
-          <Icon name="org" />
-          {t("Teammates", "팀원")}
-        </h3>
-        <StaffTree key={s?.id || "hq"} member={p} />
-      </section>
-      <section className="card employee">
-        <div className="employee-head">
-          <Avatar member={p} />
-          <div>
-            <h2>
-              {p.name} <span>{p.english}</span>
-            </h2>
-            <div className="chips">
-              <span>{role}</span>
-              {p.sports.length > 0 && <span>{sport}</span>}
-            </div>
-            <small>
-              <Icon name={s ? "store" : "org"} size={16} />
-              {unit}
-            </small>
-          </div>
-          <div className="employee-actions">
-            {p.email && (
-              <a className="primary" href={"mailto:" + p.email}>
-                <Icon name="mail" size={18} />
-                {t("Contact", "연락하기")}
-              </a>
-            )}
-            {p.chatUrl && (
-              <a className="action" href={p.chatUrl} target="_blank" rel="noreferrer">
-                {t("Chat", "메신저")}
-              </a>
-            )}
-            {p.workPhone?.approved && p.workPhone.number && (
-              <a className="action" href={"tel:" + p.workPhone.number}>
-                {t("Call", "전화")}
-              </a>
-            )}
-            <button className="action" onClick={() => (s ? visit(s) : directory())}>
-              <Icon name={s ? "store" : "people"} size={16} />
-              {s ? t("Back to Store", "매장으로 돌아가기") : t("People Directory", "직원 명부")}
-            </button>
-          </div>
-        </div>
-        <section>
-          <h3>
-            <Icon name="person" />
-            {t("Profile", "기본 정보")}
-          </h3>
-          <Facts
-            rows={[
-              [t("Name", "이름"), [p.name, p.english].filter(Boolean).join(" · ")],
-              [t("Role", "직책"), role],
-              [t("Department", "부서"), dept],
-              [t("Sport", "담당 스포츠"), sport],
-              [t("Store / HQ", "매장 / 본사"), unit],
-              [t("Region", "지역"), region],
-              [t("Work Email", "업무 이메일"), p.email],
-              [
-                t("Work Phone", "업무 전화"),
-                p.workPhone?.approved ? p.workPhone.number : undefined,
-              ],
-              ...(p.responsibilities
-                ? [
-                    [
-                      t("Responsibilities", "담당 업무"),
-                      p.responsibilities.map(label).join(" · "),
-                    ] as [string, string],
-                  ]
-                : []),
-            ]}
-          />
+        <section className="relationship-section">
+          <h3>{t("Reports to", "보고 대상")}</h3>
+          {supervisor ? (
+            <>
+              <button className="relationship-person" onClick={() => open(supervisor)}>
+                <Avatar member={supervisor} />
+                <span>
+                  <strong>{displayName(supervisor, ko)}</strong>
+                  <small>{describe(supervisor).role}</small>
+                </span>
+                <Icon name="next" size={18} />
+              </button>
+              {!boss && (
+                <p className="unavailable">
+                  {t("Store leader · reporting line unconfirmed", "매장 리더 · 보고 관계 미확인")}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="unavailable">
+              {t("No reporting relationship listed", "등록된 보고 관계가 없습니다")}
+            </p>
+          )}
         </section>
-        <section>
-          <h3>
-            <Icon name="org" />
-            {boss || children.length
-              ? t("Reporting Line", "보고 체계")
-              : t("Store Team", "매장 팀")}
-          </h3>
-          <div className="report-line">
-            {supervisor && (
-              <>
-                <button onClick={() => open(supervisor)}>
-                  <strong>{supervisor.name}</strong>
-                  {describe(supervisor).role}
-                </button>
-                {boss ? <Icon name="arrow" /> : <span>·</span>}
-              </>
-            )}
-            <div>
-              <strong>{p.name}</strong>
-              {role}
+        <section className="relationship-section">
+          <h3>{t("Team", "팀")}</h3>
+          {children.length > 0 && (
+            <div className="direct-reports">
+              <small>{t("Direct reports", "직속 팀원")}</small>
+              {children.map((child) => (
+                <Contact member={child} key={child.id} />
+              ))}
             </div>
-          </div>
-          {children.map((child) => (
-            <Contact member={child} key={child.id} />
-          ))}
+          )}
+          <StaffTree key={s?.id || "hq"} member={p} exclude={supervisor} />
         </section>
       </section>
     </div>

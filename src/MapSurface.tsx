@@ -39,7 +39,7 @@ function fit(map: Map, items: Store[], country = false) {
   map
     .getView()
     .fit(country ? project([125.5, 33.1, 129.8, 38.65]) : boundingExtent(items.map(point)), {
-      padding: [padY, padX, padY, padX],
+      padding: [Math.min(h * 0.24, 106), padX, padY, padX],
       maxZoom: 17,
     });
 }
@@ -138,7 +138,15 @@ export default function MapSurface({
         width: el.offsetWidth,
         height: el.offsetHeight,
       }));
-      setMarkers(layoutMarkers(points, map.getSize()!, boxes, locator || level < overviewZoom));
+      setMarkers(
+        layoutMarkers(
+          points,
+          map.getSize()!,
+          boxes,
+          locator || level < overviewZoom,
+          locator ? undefined : { selectedId: selected.id, zoom: level },
+        ),
+      );
     }
     map.on("postrender", sync);
     map.render();
@@ -165,11 +173,12 @@ export default function MapSurface({
         tabIndex={locator ? undefined : 0}
         aria-label={t("Store map", "매장 지도")}
       />
-      {!locator && !overview && (
+      {!locator && (
         <svg className="pin-connectors" aria-hidden="true">
           {markers.map(
             ({ pin, label, items }) =>
-              label && (
+              label &&
+              items.some((item) => item.id === selected.id) && (
                 <line
                   key={items[0].id}
                   x1={pin.left + pin.width / 2}
@@ -183,7 +192,8 @@ export default function MapSurface({
       )}
       {markers.map(({ x, y, items, pin, label }) => {
         const [s] = items;
-        const active = items.some((item) => item.id === selected.id);
+        const activeStore = items.find((item) => item.id === selected.id);
+        const active = !!activeStore;
         const cluster = items.length > 1;
         const accent = items.some((i) => i.mapAccent);
         const title = items.map(storeLabel).join(", ");
@@ -214,9 +224,14 @@ export default function MapSurface({
                   top: label.top - pin.top,
                 }}
               >
-                {items.map((item) => (
-                  <span key={item.id}>{item.english}</span>
-                ))}
+                {activeStore ? (
+                  <>
+                    <strong>{activeStore.english}</strong>
+                    <small>{activeStore.code}</small>
+                  </>
+                ) : (
+                  items.map((item) => <span key={item.id}>{item.english}</span>)
+                )}
               </span>
             ) : (
               <span className="pin-tip">{title}</span>
@@ -226,6 +241,10 @@ export default function MapSurface({
       })}
       {!locator && (
         <div className="map-options map-style">
+          <button onClick={() => fit(instance.current!, locations, !overview)}>
+            <Icon name="map" size={16} />
+            {overview ? t("Metro area", "서울·경기") : t("Korea", "전국 보기")}
+          </button>
           <button
             title={
               online
@@ -240,10 +259,10 @@ export default function MapSurface({
         </div>
       )}
       {!locator && (
-        <div className="map-options">
-          <button onClick={() => fit(instance.current!, locations, !overview)}>
+        <div className="map-options view-switch" role="group" aria-label={t("View", "표시 방식")}>
+          <button aria-pressed="true" onClick={reset}>
             <Icon name="map" size={16} />
-            {overview ? t("Metro area", "서울·경기") : t("Korea", "전국 보기")}
+            {t("Map", "지도")}
           </button>
           {list && (
             <button onClick={list}>
@@ -285,13 +304,17 @@ export default function MapSurface({
           </div>
           <div className="legend">
             <span>
-              <i />
-              {t("Regular", "일반")} ({locations.length - special})
+              <Icon name="pin" size={16} />
+              {t("Decathlon store", "데카트론 매장")}
+            </span>
+            <span>
+              <i className="legend-cluster">#</i>
+              {t("Store cluster", "매장 클러스터")}
             </span>
             {special > 0 && (
               <span>
                 <i className="mint" />
-                {t("Flagship & pop-up", "플래그십·팝업")} ({special})
+                {t("Flagship & pop-up", "플래그십·팝업")}
               </span>
             )}
           </div>

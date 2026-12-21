@@ -114,3 +114,25 @@ test("metro view fits every store name, including clusters, without covering pin
     }
   }
 });
+
+test("map prioritizes the selection, clusters nearby stores, and reveals names as zoom increases", () => {
+  const points = [
+    { store: stores[6], x: 210, y: 200 },
+    { store: stores[0], x: 252, y: 202 },
+    { store: stores[1], x: 280, y: 202 },
+    { store: stores[2], x: 440, y: 330 },
+  ];
+  const selectedId = stores[6].id;
+  const atMetro = layoutMarkers(points, [560, 480], [], false, { selectedId, zoom: 10 });
+  const selected = atMetro.find((marker) => marker.items[0].id === selectedId);
+  assert.equal(selected.items.length, 1);
+  assert.ok(selected.label);
+  assert.ok(atMetro.some((marker) => marker.items.length === 2));
+  assert.ok(atMetro.filter((marker) => marker !== selected).every((marker) => !marker.label));
+  const atStreet = layoutMarkers(points, [560, 480], [], false, { selectedId, zoom: 13 });
+  assert.equal(atStreet.length, points.length);
+  assert.ok(atStreet.filter((marker) => marker.label).length > 1);
+  assert.ok(
+    selected.pin.height > atStreet.find((marker) => marker.items[0].id === stores[0].id).pin.height,
+  );
+});

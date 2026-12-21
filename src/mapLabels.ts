@@ -95,18 +95,40 @@ export function layoutMarkers(
   [width, height]: number[],
   controls: Rect[],
   overview: boolean,
+  options?: { selectedId: string; zoom: number },
 ) {
   const compact = width <= 570;
-  const size = compact ? 20 : 26;
+  const size = options ? (compact ? 20 : 22) : compact ? 20 : 26;
   // Wider English labels need more space between groups on narrow maps.
-  const clusterDistance = overview ? (compact ? 28 : 30) : width <= 360 ? 66 : compact ? 45 : 30;
+  const clusterDistance = options
+    ? overview
+      ? 42
+      : options.zoom < 11.5
+        ? 36
+        : 25
+    : overview
+      ? compact
+        ? 28
+        : 30
+      : width <= 360
+        ? 66
+        : compact
+          ? 45
+          : 30;
   const markers: Marker[] = [];
-  for (const { x, y, store } of points) {
+  const ordered = options
+    ? [...points].sort(
+        (a, b) =>
+          Number(b.store.id === options.selectedId) - Number(a.store.id === options.selectedId),
+      )
+    : points;
+  for (const { x, y, store } of ordered) {
     if (x < 0 || y < 0 || x > width || y > height) continue;
     let distance = clusterDistance;
     let nearby: Marker | undefined;
     for (const marker of markers) {
       const d = Math.hypot(marker.x - x, marker.y - y);
+      if (options && !overview && marker.items[0].id === options.selectedId && d >= 18) continue;
       if (d < distance) {
         nearby = marker;
         distance = d;
@@ -114,31 +136,55 @@ export function layoutMarkers(
     }
     if (nearby) {
       nearby.items.push(store);
+      const diameter = options ? (compact ? 30 : 36) : size;
       nearby.pin = {
-        left: nearby.x - size / 2,
-        top: nearby.y - size * 0.75,
-        width: size,
-        height: size,
+        left: nearby.x - diameter / 2,
+        top: nearby.y - diameter * (options ? 0.5 : 0.75),
+        width: diameter,
+        height: diameter,
       };
     } else {
-      const h = Math.round((size * 36) / 28);
+      const pinSize = options && store.id === options.selectedId ? size + 10 : size;
+      const h = Math.round((pinSize * 36) / 28);
       markers.push({
         x,
         y,
         items: [store],
-        pin: { left: x - size / 2, top: y - h, width: size, height: h },
+        pin: { left: x - pinSize / 2, top: y - h, width: pinSize, height: h },
       });
     }
   }
-  if (overview) return markers;
+  if (overview && !options) return markers;
 
   const occupied = [...controls, ...markers.map((m) => m.pin)];
   const font = compact ? 10 : 12;
   // Place the largest groups first. Individual labels fit into smaller gaps.
-  for (const marker of [...markers].sort((a, b) => b.items.length - a.items.length)) {
-    const w = Math.ceil(Math.max(...marker.items.map((s) => s.english.length)) * font * 0.56) + 12;
-    const h = marker.items.length * (font + 4) + 6;
-    for (const box of positions(marker.pin, w, h, marker.x < width / 2)) {
+  for (const marker of [...markers].sort((a, b) =>
+    options
+      ? Number(b.items.some((s) => s.id === options.selectedId)) -
+        Number(a.items.some((s) => s.id === options.selectedId))
+      : b.items.length - a.items.length,
+  )) {
+    const active = options && marker.items.find((s) => s.id === options.selectedId);
+    if (options && !active) {
+      const isolated = markers.every(
+        (other) => other === marker || Math.hypot(other.x - marker.x, other.y - marker.y) > 115,
+      );
+      if (
+        overview ||
+        marker.items.length > 1 ||
+        (options.zoom < 11.5 && (compact || !isolated || options.zoom < 9.5))
+      )
+        continue;
+    }
+    const names = active ? [active] : marker.items;
+    const w =
+      Math.ceil(Math.max(...names.map((s) => s.english.length)) * font * (options ? 0.66 : 0.56)) +
+      (active ? 22 : 12);
+    const h = active ? 44 : marker.items.length * (font + 4) + 6;
+    const above = { left: marker.x - w / 2, top: marker.pin.top - h - 8, width: w, height: h };
+    const candidates = positions(marker.pin, w, h, marker.x < width / 2);
+    for (const box of active ? [above, ...candidates] : candidates) {
       if (box.left < 4 || box.top < 4 || box.left + w > width - 4 || box.top + h > height - 4)
         continue;
       if (occupied.some((other) => intersects(box, other))) continue;
@@ -146,7 +192,7 @@ export function layoutMarkers(
       occupied.push(box);
       break;
     }
-    if (!marker.label) {
+    if (!marker.label && (!options || active)) {
       marker.label = nearestSpace(marker.pin, w, h, width, height, occupied);
       if (marker.label) occupied.push(marker.label);
     }

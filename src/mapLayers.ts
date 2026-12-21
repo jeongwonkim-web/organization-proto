@@ -82,14 +82,14 @@ function baseSource(features: ReturnType<typeof tileReader>, regionsOnly = false
 const fill = (color: string, zIndex: number) => new Style({ fill: new Fill({ color }), zIndex });
 const line = (color: string, width: number, zIndex: number, lineDash?: number[]) =>
   new Style({ stroke: new Stroke({ color, width, lineDash }), zIndex });
-const water = fill("#bddbf9", 3),
+const water = fill("#add8ed", 3),
   river = line("#b6d8f9", 1.6, 3);
-const park = fill("#e1f3ed", 2),
+const park = fill("#e2f1e7", 2),
   campus = fill("#f1f5fd", 2);
 const border = line("#cbd5e1", 1, 8);
 const buildings = fill("#dfe7f5", 4);
-const highway = line("#c6d4f1", 2, 7),
-  artery = line("#edf2fd", 1.25, 6);
+const highway = line("#c5d7ed", 1.8, 7),
+  artery = line("#e1eaf5", 1.2, 6);
 const rail = line("#b0bfdb", 1, 7, [4, 3]);
 const street = line("#ffffff", 2, 5),
   avenue = line("#fff", 5, 6);
@@ -131,7 +131,7 @@ function mapStyle(locations: Store[]) {
               }),
             ];
           }
-          return detail ? avenue : resolution < 120 ? artery : undefined;
+          return detail ? avenue : resolution < 260 ? artery : undefined;
         }
         return detail ? street : undefined;
       case "pois":
@@ -153,8 +153,8 @@ function mapStyle(locations: Store[]) {
           resolution < 500 &&
           pins.some(
             ([x, y]) =>
-              Math.abs(place[0] - x) < resolution * 72 &&
-              Math.abs(place[1] - y - resolution * 12) < resolution * 30,
+              Math.abs(place[0] - x) < resolution * 34 &&
+              Math.abs(place[1] - y - resolution * 12) < resolution * 18,
           )
         )
           return;
@@ -166,7 +166,7 @@ function mapStyle(locations: Store[]) {
             text: name,
             font:
               (major ? '16px "Noto Sans KR:Bold"' : '12px "Noto Sans KR:Regular"') + ", sans-serif",
-            fill: new Fill({ color: major ? "#273d91" : station ? "#3643ba" : "#546990" }),
+            fill: new Fill({ color: major ? "#4d596b" : station ? "#3643ba" : "#64748b" }),
             stroke: halo,
             padding: [5, 7, 5, 7],
             overflow: true,
@@ -207,7 +207,7 @@ export function mapLayers(
   const read = tileReader();
   const source = baseSource(read);
   source.on("tileloaderror", onError);
-  const white = fill("#ffffff", 0);
+  const white = fill("#f7f9fc", 0);
   const land = new VectorTileLayer({
     source,
     renderMode: "vector",
@@ -224,7 +224,7 @@ export function mapLayers(
   const regions = baseSource(read, true);
   regions.on("tileloaderror", onError);
   const area = filter === "seoul" || filter === "gyeonggi" ? filter : undefined;
-  const core = fill(area ? "#dce4ff" : "#e2e8f8", 0);
+  const core = fill(area ? "#dce4ff" : "#eef1f9", 0);
   const highlight = new VectorTileLayer({
     source: regions,
     className: "map-core",

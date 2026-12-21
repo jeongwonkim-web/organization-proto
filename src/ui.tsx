@@ -1,4 +1,5 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode, type ComponentPropsWithoutRef } from "react";
+import { Icon } from "./Icon";
 import {
   storeLabel,
   type Employee,
@@ -34,7 +35,7 @@ export function useDirectory() {
   }
   return { ...ctx, t, label, describe, sportNames };
 }
-export function Facts({ rows }: { rows: [string, string | undefined][] }) {
+export function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <dl className="text-sm">
       {rows.map(([title, value]) => (
@@ -49,11 +50,13 @@ export function Facts({ rows }: { rows: [string, string | undefined][] }) {
 export function Choose({
   title,
   options,
+  placeholder,
   value,
   onChange,
 }: {
   title: string;
   options: [string, string][];
+  placeholder?: string;
   value: string;
   onChange: (id: string) => void;
 }) {
@@ -64,7 +67,7 @@ export function Choose({
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
-      <option value="">{title}</option>
+      <option value="">{placeholder || title}</option>
       {options.map(([id, text]) => (
         <option key={id} value={id}>
           {text}
@@ -74,15 +77,52 @@ export function Choose({
   );
 }
 
+export function displayName(p: Employee, ko: boolean) {
+  return ko ? p.name : p.english || p.name;
+}
+
 export function Avatar({ member: p }: { member: Employee }) {
   if (p.photo) return <img className="initials" src={p.photo} alt="" />;
   return (
     <span className="initials" aria-hidden="true">
-      {(p.english || p.name.replace(/^Demo /, ""))
+      {(p.english || p.name)
         .split(" ")
         .map((word) => word.slice(0, 1))
         .join("")
         .slice(0, 2)}
     </span>
   );
+}
+
+export function PanelHeader({
+  title,
+  closeLabel,
+  onClose,
+}: {
+  title: string;
+  closeLabel: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className="preview-header">
+      <h2>{title}</h2>
+      <Button variant="icon-button" aria-label={closeLabel} onClick={onClose}>
+        <Icon name="close" size={22} />
+      </Button>
+    </div>
+  );
+}
+
+export function Button({
+  variant = "action",
+  className = "",
+  ...props
+}: ComponentPropsWithoutRef<"button"> & {
+  variant?: "primary" | "action" | "icon-button" | "link";
+}) {
+  return <button type="button" className={`${variant} ${className}`.trim()} {...props} />;
+}
+
+export function Badge({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <span className={`badge ${className}`.trim()}>{children}</span>;
 }

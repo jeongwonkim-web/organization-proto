@@ -1,18 +1,14 @@
 import { useEffect, useState } from "react";
-import { assets } from "./assets";
 import { type Employee, type Store, stores, storeOf, person, storeLabel } from "./data";
-import { Context } from "./ui";
+import { Context, displayName } from "./ui";
 import { Directory } from "./People";
 import { Network, type MapFilter, includesStore } from "./Network";
 import { StoreProfile, TeamProfile } from "./Profiles";
 import { Icon } from "./Icon";
 import Regions from "./Regions";
-import Search from "./Search";
 import DemoSignOn from "./DemoSignOn";
 
-const sections = ["network", "people", "regions"] as const;
-type Section = (typeof sections)[number];
-type Recent = { path: string; title: string };
+import { Header, Sidebar, sections, type Section, type Recent } from "./Workspace";
 
 function route() {
   const [requested, id] = window.location.hash.slice(1).split("/");
@@ -28,7 +24,9 @@ export default function App() {
   const [ko, setKo] = useState(false);
   const t = (en: string, kr: string) => (ko ? kr : en);
   const [{ signOn, member, profile, section, store }, setRoute] = useState(route);
-  const [selected, setSelected] = useState(() => store || stores[0]);
+  const [selected, setSelected] = useState(
+    () => store || stores.find((s) => s.id === "L65") || stores[0],
+  );
   const [filter, setFilter] = useState<MapFilter>("");
   const [recent, setRecent] = useState<Recent[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -97,102 +95,34 @@ export default function App() {
   return (
     <Context.Provider value={{ ko, open, visit }}>
       <div className="workspace">
-        <aside className="rail">
-          <img className="rail-orbit" src={assets.orbit} alt="" />
-          <button className="brand" onClick={() => navigate("network")}>
-            <img src={assets.logo} alt="Decathlon" />
-          </button>
-          <nav aria-label={t("Primary navigation", "주 메뉴")}>
-            {sections.map((id) => (
-              <button
-                key={id}
-                aria-current={active === id ? "page" : undefined}
-                onClick={() => navigate(id)}
-              >
-                <img src={assets.navigation[id]} width={23} height={23} alt="" />
-                {nav[id]}
-              </button>
-            ))}
-          </nav>
-          <p className="motto" lang="en">
-            Move
-            <br />
-            People
-            <br />
-            Through
-            <br />
-            the Wonders
-            <br />
-            of Sport
-          </p>
-        </aside>
+        <Sidebar active={active} nav={nav} navigate={navigate} />
 
-        <main className="desk">
-          <header className="masthead">
-            <div className="page-copy">
-              {(member || profile) && (
-                <nav className="crumbs" aria-label={t("Breadcrumb", "페이지 경로")}>
-                  <button onClick={() => (store ? showMap(store) : navigate("people"))}>
-                    <Icon name="home" size={16} />
-                    {store ? nav.network : nav.people}
-                  </button>
+        <main className={overview ? "desk map-desk" : "desk"}>
+          <Header
+            title={title}
+            overview={overview}
+            recent={recent}
+            historyOpen={historyOpen}
+            setHistoryOpen={setHistoryOpen}
+            setKo={setKo}
+            go={go}
+          />
+          {(member || profile) && (
+            <nav className="crumbs" aria-label={t("Breadcrumb", "페이지 경로")}>
+              <button onClick={() => (member ? navigate("people") : store && showMap(store))}>
+                {member ? nav.people : nav.network}
+              </button>
+              <Icon name="next" size={14} />
+              {member && store && (
+                <>
+                  <button onClick={() => visit(store)}>{storeLabel(store)}</button>
                   <Icon name="next" size={14} />
-                  {member && store && (
-                    <>
-                      <button onClick={() => visit(store)}>{storeLabel(store)}</button>
-                      <Icon name="next" size={14} />
-                    </>
-                  )}
-                  <strong>{member?.name || (store && storeLabel(store))}</strong>
-                </nav>
+                </>
               )}
-              <h1>{title}</h1>
-            </div>
-            <div className="utilities">
-              <Search />
-              <div
-                className="relative"
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) setHistoryOpen(false);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") setHistoryOpen(false);
-                }}
-              >
-                <button
-                  className="round"
-                  aria-expanded={historyOpen}
-                  title={t("Recently viewed", "최근 본 항목")}
-                  aria-label={t("Recently viewed", "최근 본 항목")}
-                  onClick={() => setHistoryOpen(!historyOpen)}
-                >
-                  <Icon name="history" />
-                </button>
-                {historyOpen && (
-                  <div className="recents">
-                    <strong>{t("Recently viewed", "최근 본 항목")}</strong>
-                    {recent.length ? (
-                      recent.map((item) => (
-                        <button key={item.path} className="result" onClick={() => go(item.path)}>
-                          {item.title}
-                          <Icon name="next" size={14} />
-                        </button>
-                      ))
-                    ) : (
-                      <p className="empty">
-                        {t("No recent profiles", "최근 본 프로필이 없습니다")}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="round language-switch" role="group" aria-label={t("Language", "언어")}>
-                <button aria-label="한국어" aria-pressed={ko} onClick={() => setKo(true)}>KO</button>
-                <span aria-hidden="true">|</span>
-                <button aria-label="English" aria-pressed={!ko} onClick={() => setKo(false)}>EN</button>
-              </div>
-            </div>
-          </header>
+              <strong>{member ? displayName(member, ko) : store && storeLabel(store)}</strong>
+            </nav>
+          )}
+
           {overview && (
             <Network
               key={reset}

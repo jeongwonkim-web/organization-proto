@@ -10,8 +10,8 @@ import {
   regionIds,
   regions,
 } from "./data";
-import { useDirectory } from "./ui";
-import { Icon, type IconName } from "./Icon";
+import { useDirectory, PanelHeader, Button } from "./ui";
+import { Icon } from "./Icon";
 import { StoreMap } from "./StoreMap";
 import { StoreImage, Sports, Contact, Stat, StoreTitle, Directions } from "./Profiles";
 
@@ -34,19 +34,22 @@ type NetworkProps = {
 export function Network({ selected, select, filter, changeFilter, navigate }: NetworkProps) {
   const { t, label, visit } = useDirectory();
   const [list, setList] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
   const [business, setBusiness] = useState(filter === "north" || filter === "south");
   const locations = useMemo(() => stores.filter((s) => includesStore(filter, s)), [filter]);
-  const metrics: [IconName, string, number, () => void][] = [
-    ["store", t("Locations", "등록 지점"), stores.length, () => setList(!list)],
-    ["people", t("Team Members", "직원"), people.length, () => navigate("people")],
-    ["pin", t("Regions", "지역"), regionIds.length, () => navigate("regions")],
+  const metrics: [string, number, () => void][] = [
+    [t("Locations", "등록 지점"), stores.length, () => setList(!list)],
+    [t("Team Members", "직원"), people.length, () => navigate("people")],
+    [t("Regions", "지역"), regionIds.length, () => navigate("regions")],
   ];
   function setFilter(id: MapFilter) {
     changeFilter(id);
+    setPanelOpen(true);
     if (!includesStore(id, selected)) select(stores.find((s) => includesStore(id, s))!);
   }
   function pick(s: Store) {
     select(s);
+    setPanelOpen(true);
     if (window.innerWidth < 900)
       requestAnimationFrame(() =>
         document.getElementById("detail-panel")?.scrollIntoView({ block: "nearest" }),
@@ -63,19 +66,24 @@ export function Network({ selected, select, filter, changeFilter, navigate }: Ne
         ["gyeonggi", t("Gyeonggi", "경기")],
       ];
   const manager = leader(selected);
+  function closePanel() {
+    setPanelOpen(false);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          '#map-panel [aria-current="true"], #map-panel .view-switch button',
+        )
+        ?.focus({ preventScroll: true }),
+    );
+  }
   return (
     <>
       <div className="dashboard-bar">
         <div className="metrics">
-          {metrics.map(([icon, title, value, action]) => (
-            <button className="card metric" key={icon} onClick={action}>
-              <span className="icon-well">
-                <Icon name={icon} size={26} />
-              </span>
-              <span>
-                {title}
-                <strong>{value}</strong>
-              </span>
+          {metrics.map(([title, value, action]) => (
+            <button className="metric" key={title} onClick={action}>
+              <strong>{value}</strong>
+              <span>{title}</span>
             </button>
           ))}
         </div>
@@ -113,18 +121,24 @@ export function Network({ selected, select, filter, changeFilter, navigate }: Ne
           ))}
         </div>
       </div>
-      <div className="network-grid">
+      <div className="network-grid" data-panel-open={panelOpen}>
         <section id="map-panel" className="card map-panel">
           {list ? (
             <div className="store-list">
-              <div className="flex items-center justify-between">
-                <h2 className="heading">
-                  {t("Locations", "등록 지점")} · {locations.length}
-                </h2>
-                <button className="action" onClick={() => setList(false)}>
-                  <Icon name="map" size={16} />
-                  {t("Map", "지도")}
-                </button>
+              <div className="list-toolbar">
+                <div className="view-switch" role="group" aria-label={t("View", "표시 방식")}>
+                  <button onClick={() => setList(false)}>
+                    <Icon name="map" size={16} />
+                    {t("Map", "지도")}
+                  </button>
+                  <button aria-pressed="true" onClick={() => setList(true)}>
+                    <Icon name="list" size={16} />
+                    {t("Store list", "매장 목록")}
+                  </button>
+                </div>
+                <span>
+                  {locations.length} {t("locations", "개 지점")}
+                </span>
               </div>
               <div className="store-rows">
                 {locations.map((s) => (
@@ -156,41 +170,58 @@ export function Network({ selected, select, filter, changeFilter, navigate }: Ne
             />
           )}
         </section>
-        <section id="detail-panel" className="card preview" aria-live="polite">
-          <StoreImage store={selected} />
-          <StoreTitle store={selected} />
-          <div className="preview-body">
-            <div className="quick-stats">
-              <Stat
-                icon="people"
-                title={t("Team Members", "등록 직원")}
-                value={atStore(selected).length || "—"}
-              />
-              <Stat icon="size" title={t("Store Size", "매장 면적")} value={selected.area} />
-            </div>
-            <div className="store-address">
-              <div>
-                <strong>{selected.location}</strong>
-                <small>{selected.address}</small>
+        {panelOpen && (
+          <section
+            id="detail-panel"
+            className="preview"
+            aria-live="polite"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") closePanel();
+            }}
+          >
+            <PanelHeader
+              title={t("Selected store", "선택한 매장")}
+              closeLabel={t("Close store details", "매장 정보 닫기")}
+              onClose={closePanel}
+            />
+            <StoreImage store={selected} />
+            <StoreTitle store={selected} />
+            <div className="preview-body">
+              <div className="quick-stats">
+                <Stat
+                  icon="people"
+                  title={t("Team Members", "등록 직원")}
+                  value={atStore(selected).length || "—"}
+                />
+                <Stat icon="size" title={t("Store Size", "매장 면적")} value={selected.area} />
               </div>
-              <Directions store={selected} />
-            </div>
-            {manager && <Contact member={manager} />}
-            {!!selected.sports?.length && (
+              <div className="store-address">
+                <div>
+                  <h3>{t("Location", "매장 위치")}</h3>
+                  <p>{selected.location || t("Location unavailable", "위치 정보 미등록")}</p>
+                  {selected.address && <small>{selected.address}</small>}
+                </div>
+                <Directions store={selected} />
+              </div>
+              <div className="detail-block">
+                <h3>{t("Store Leader", "스토어 리더")}</h3>
+                {manager ? (
+                  <Contact member={manager} compact />
+                ) : (
+                  <p className="unavailable">{t("No leader listed", "등록된 리더가 없습니다")}</p>
+                )}
+              </div>
               <div className="sports-line">
-                <h3>
-                  <Icon name="bag" />
-                  {t("Sports in Store", "운영 스포츠")}
-                </h3>
+                <h3>{t("Sports in Store", "운영 스포츠")}</h3>
                 <Sports store={selected} />
               </div>
-            )}
-            <button className="primary" onClick={() => visit(selected)}>
-              {t("View Store Profile", "매장 프로필 보기")}
-              <Icon name="arrow" />
-            </button>
-          </div>
-        </section>
+              <Button variant="primary" onClick={() => visit(selected)}>
+                {t("View Store Profile", "매장 프로필 보기")}
+                <Icon name="arrow" />
+              </Button>
+            </div>
+          </section>
+        )}
       </div>
     </>
   );
